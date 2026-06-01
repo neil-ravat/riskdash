@@ -1,0 +1,38 @@
+/**
+ * api.ts — Fetch layer for the Portfolio Stress Testing API.
+ *
+ * All network requests are isolated here per the dashboard-patterns
+ * skill's anti-pattern guidance: "NEVER fetch data in every widget
+ * independently."
+ */
+
+import type { Scenario, AnalysisResponse } from "./types";
+
+const BASE_URL = "/api";
+
+/**
+ * Fetch all available stress-test scenarios.
+ *
+ * @returns Array of scenario definitions.
+ */
+export async function fetchScenarios(): Promise<Scenario[]> {
+  const res = await fetch(`${BASE_URL}/scenarios`);
+  if (!res.ok) throw new Error("Failed to fetch scenarios");
+  return res.json();
+}
+
+/**
+ * Fetch full analysis results for a specific scenario.
+ *
+ * @param scenarioName - Must match a key from the backend SCENARIOS dict.
+ * @returns Complete analysis including KPIs, time series, and correlation.
+ */
+export async function fetchAnalysis(
+  scenarioName: string
+): Promise<AnalysisResponse> {
+  const res = await fetch(
+    `${BASE_URL}/analysis/${encodeURIComponent(scenarioName)}`
+  );
+  if (!res.ok) throw new Error(`Failed to fetch analysis for ${scenarioName}`);
+  return res.json();
+}
