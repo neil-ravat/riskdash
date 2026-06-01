@@ -1,66 +1,229 @@
 # RiskDash | Portfolio Stress Tester
 
-![RiskDash UI](./frontend/public/favicon.svg) <!-- Replace with actual screenshot later -->
+![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688.svg)
+![React](https://img.shields.io/badge/React-19-61DAFB.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6.svg)
+![Vite](https://img.shields.io/badge/Vite-8.x-646CFF.svg)
+![Build](https://img.shields.io/badge/build-passing-brightgreen.svg)
 
-RiskDash is a modern, full-stack financial analytics tool designed to stress-test equity portfolios against historical market shocks (e.g., the COVID-19 Crash, Rate Hike Selloffs). It calculates and visualizes critical risk metrics including maximum drawdowns, rolling volatility, asset correlation, and risk-adjusted returns (Sharpe Ratio).
+A professional, full-stack portfolio stress testing dashboard for analyzing how Indian equities behave during historical market shock scenarios. RiskDash combines a Python financial analytics engine with a FastAPI backend and a modern React + TypeScript frontend to surface drawdowns, rolling volatility, cross-asset correlation, cumulative returns, and Sharpe ratios.
 
-## 🚀 Architecture
+Designed within a dark institutional risk-analytics interface, this dashboard is built for portfolio review, market shock analysis, and stakeholder-ready financial reporting. The project emphasizes clean modular code, separation of concerns, and interpretable risk metrics rather than notebook-only analysis.
 
-This project was built with a strict **Separation of Concerns**, ensuring the heavy mathematical computations are completely decoupled from the presentation layer:
+### Local Dashboard
 
-1. **Python Data Engine**: Utilizes `pandas`, `numpy`, and `yfinance` to ingest historical market data and perform rigorous financial calculations.
-2. **FastAPI Backend**: A lightning-fast REST API (`backend/main.py`) that serves the calculated metrics to any client.
-3. **React Frontend**: A modern UI built with Vite, React, TypeScript, and Tailwind CSS v4. Data is visualized interactively using Recharts.
-
-## 📁 Project Structure
-
-```
-.
-├── backend/                  # Python FastAPI Server & Math Engine
-│   ├── main.py               # REST API endpoints
-│   ├── data.py               # yfinance data ingestion pipeline
-│   ├── metrics.py            # Core statistical calculations (Sharpe, Vol, DD)
-│   ├── scenarios.py          # Historical stress period definitions
-│   └── requirements.txt      # Python dependencies
-├── frontend/                 # React UI
-│   ├── src/                  # React components, Tailwind config, API fetchers
-│   └── package.json          # Node dependencies
-├── legacy/                   # Archived Streamlit app & Theory Notes
-│   ├── app.py
-│   └── THEORY_NOTES.md
+```text
+Frontend: http://localhost:5173
+Backend API: http://localhost:8000
 ```
 
-## 🛠️ Quick Start
+---
 
-### 1. Start the Backend (FastAPI)
+## Project Architecture
+
+```mermaid
+graph TD
+    A[backend/data.py] -->|Adjusted close prices| B[backend/metrics.py]
+    C[backend/scenarios.py] -->|Scenario date windows| D[backend/main.py - FastAPI API]
+    B -->|Drawdown, volatility, correlation, Sharpe| D
+    D -->|JSON responses| E[frontend/src/api.ts]
+    E --> F[frontend/src/App.tsx - React Dashboard]
+    F --> G[Recharts + KPI Cards + Correlation Matrix]
+```
+
+The application follows a strictly decoupled architecture:
+
+- **`backend/data.py`**: Downloads and cleans adjusted equity price data using `yfinance`, ensuring stock splits and dividends do not create false return signals.
+- **`backend/metrics.py`**: A pure financial analytics engine for daily returns, rolling volatility, max drawdown, Sharpe ratio, and correlation analysis.
+- **`backend/scenarios.py`**: Centralizes historical stress scenario definitions and filters datasets to selected market shock windows.
+- **`backend/main.py`**: A FastAPI service that exposes the analytics engine through REST endpoints.
+- **`frontend/`**: A Vite + React + TypeScript dashboard using Recharts, Tailwind CSS, and Lucide icons for an interactive risk interface.
+
+---
+
+## Methodology & Risk Metrics
+
+RiskDash uses portfolio analytics concepts that are common in asset management, risk reporting, and investment research:
+
+- **Adjusted Close Price Ingestion**: Uses adjusted closing prices so corporate actions such as stock splits and dividends do not distort return calculations.
+- **Daily Returns**: Converts raw prices into scale-free percentage returns, making stocks with different price levels comparable.
+- **Rolling 30-Day Volatility**: Measures changing market uncertainty through a rolling annualized standard deviation of returns.
+- **Maximum Drawdown**: Tracks each asset's worst peak-to-trough decline, one of the clearest measures of downside risk.
+- **Sharpe Ratio**: Evaluates risk-adjusted performance by comparing annualized excess return against annualized volatility.
+- **Correlation Matrix**: Measures whether assets move together during stress periods, helping evaluate diversification quality.
+- **Scenario Analysis**: Focuses analysis on real historical market windows rather than only full-period averages.
+
+---
+
+## Stress Scenarios
+
+| Scenario | Date Range | Purpose |
+| :--- | :--- | :--- |
+| COVID Crash | 2020-01-01 to 2020-04-30 | Captures pandemic-driven panic, liquidity stress, and sharp equity drawdowns. |
+| Rate Hike Selloff | 2022-01-01 to 2022-06-30 | Tests performance during inflation pressure and rising interest rate expectations. |
+| Election Volatility | 2024-04-01 to 2024-06-30 | Reviews portfolio behavior during political uncertainty and event-driven volatility. |
+
+Current tracked assets:
+
+```text
+RELIANCE.NS
+HDFCBANK.NS
+INFY.NS
+TATASTEEL.NS
+SUNPHARMA.NS
+```
+
+---
+
+## Dashboard Modules
+
+### 1. KPI Stat Cards
+
+The top row summarizes the selected scenario:
+
+- **Top Asset**: Highest cumulative return during the scenario.
+- **Underperformer**: Lowest cumulative return during the scenario.
+- **Max Drawdown**: Asset with the worst peak-to-trough decline.
+
+### 2. Peak-to-Trough Decline
+
+The drawdown chart shows how far each asset fell from its running high. This is useful because a portfolio can have acceptable average returns while still exposing investors to severe losses during stress periods.
+
+### 3. Rolling 30-Day Volatility
+
+The volatility chart tracks the annualized standard deviation of returns over a rolling 30-day window. Spikes indicate periods when the market became unstable or uncertainty increased.
+
+### 4. Cross-Asset Correlation Matrix
+
+The heatmap shows how strongly assets moved together during the selected scenario. High positive correlation means diversification may fail when it is needed most, while lower correlation suggests better risk spreading.
+
+### 5. Asset-Level Performance Table
+
+The table compares cumulative returns and Sharpe ratios across assets. This separates raw performance from risk-adjusted performance, which is critical when explaining whether returns were actually worth the volatility taken.
+
+---
+
+## Key Insights
+
+### 1. Stress Windows Reveal Risk Hidden by Averages
+
+Full-period performance can hide the severity of short crisis windows. Scenario analysis isolates the exact periods when portfolio risk matters most.
+
+### 2. Drawdown is More Intuitive Than Volatility Alone
+
+Volatility describes variability, but drawdown shows investor pain directly. A 40% drawdown immediately communicates capital loss and recovery burden.
+
+### 3. Defensive Assets Can Stabilize a Portfolio
+
+During market shocks, defensive sectors may experience smaller drawdowns than cyclical or rate-sensitive assets. This makes cross-sector allocation important for downside protection.
+
+### 4. Correlation Often Rises During Stress
+
+Assets that appear diversified in normal markets can move together during crises. The correlation matrix helps identify when diversification is real versus only theoretical.
+
+### 5. Risk-Adjusted Return Matters More Than Raw Return
+
+Sharpe ratio helps distinguish assets that delivered strong returns efficiently from assets that only performed well by taking excessive risk.
+
+---
+
+## API Endpoints
+
+Start the backend and visit:
+
+```text
+GET http://localhost:8000/api/scenarios
+GET http://localhost:8000/api/analysis/{scenario_name}
+```
+
+Example:
 
 ```bash
+curl http://localhost:8000/api/scenarios
+curl "http://localhost:8000/api/analysis/COVID%20Crash"
+```
+
+---
+
+## Installation & Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/neil-ravat/riskdash.git
+cd riskdash
+```
+
+### 2. Set up the Python backend
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
 cd backend
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
 python main.py
 ```
-The API will run on `http://localhost:8000`.
 
-### 2. Start the Frontend (React + Vite)
+The API will run at:
 
-Open a new terminal window:
+```text
+http://localhost:8000
+```
+
+### 3. Set up the React frontend
+
+Open a second terminal:
 
 ```bash
-cd frontend
+cd riskdash/frontend
 npm install
 npm run dev
 ```
-The dashboard will run on `http://localhost:5173`.
 
-## 📈 Features
+The dashboard will run at:
 
-- **Peak-to-Trough Decline Analysis:** Visualizes the maximum drawdown of assets during crises.
-- **Rolling Volatility:** Tracks the 30-day annualised standard deviation to identify market panic.
-- **Cross-Asset Correlation Matrix:** A heatmap to measure diversification efficacy.
-- **Asset-Level Performance:** Calculates cumulative returns and Sharpe ratios, comparing them against the risk-free rate.
+```text
+http://localhost:5173
+```
 
-## 📝 Theory & Documentation
+---
 
-If you are interested in the mathematical formulas powering this dashboard (e.g., why we use log returns, how we annualise volatility, or how the Sharpe ratio is calculated), please read the comprehensive [THEORY_NOTES.md](./legacy/THEORY_NOTES.md) included in this repository.
+## Project Structure
+
+```text
+.
+├── backend/
+│   ├── data.py
+│   ├── main.py
+│   ├── metrics.py
+│   ├── scenarios.py
+│   └── requirements.txt
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── api.ts
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── types.ts
+│   ├── package.json
+│   └── vite.config.ts
+├── legacy/
+│   ├── app.py
+│   └── THEORY_NOTES.md
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Documentation
+
+The repository includes a learning-focused explanation file:
+
+```text
+legacy/THEORY_NOTES.md
+```
+
+It explains the financial formulas, code structure, dashboard sections, and interview-style talking points behind the project.
