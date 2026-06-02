@@ -11,7 +11,12 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { fetchScenarios, fetchAnalysis, fetchAnalysisRuns } from "./api";
+import {
+  fetchScenarios,
+  fetchAnalysis,
+  fetchAnalysisRuns,
+  saveAnalysisRun,
+} from "./api";
 import type { Scenario, AnalysisResponse, AnalysisRun } from "./types";
 
 import { Sidebar } from "./components/Sidebar";
@@ -29,6 +34,7 @@ import {
   ShieldAlert,
   BarChart3,
   Calendar,
+  Database,
 } from "lucide-react";
 
 export default function App() {
@@ -38,14 +44,16 @@ export default function App() {
   const [analysisRuns, setAnalysisRuns] = useState<AnalysisRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [savingRun, setSavingRun] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   const loadAnalysis = useCallback(async (scenarioName: string) => {
     setLoading(true);
     setError(null);
+    setSaveStatus(null);
     try {
       const data = await fetchAnalysis(scenarioName);
       setAnalysis(data);
-      setAnalysisRuns(await fetchAnalysisRuns());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
@@ -58,6 +66,7 @@ export default function App() {
     fetchScenarios()
       .then((data) => {
         setScenarios(data);
+        void fetchAnalysisRuns().then(setAnalysisRuns);
         if (data.length > 0) {
           const initialScenario = data[0].name;
           setSelectedScenario(initialScenario);
@@ -79,6 +88,22 @@ export default function App() {
     },
     [loadAnalysis],
   );
+
+  const handleSaveAnalysisRun = useCallback(async () => {
+    if (!selectedScenario) return;
+
+    setSavingRun(true);
+    setSaveStatus(null);
+    try {
+      await saveAnalysisRun(selectedScenario);
+      setAnalysisRuns(await fetchAnalysisRuns());
+      setSaveStatus("Saved");
+    } catch (err) {
+      setSaveStatus(err instanceof Error ? err.message : "Save failed");
+    } finally {
+      setSavingRun(false);
+    }
+  }, [selectedScenario]);
 
   // Error state
   if (error && !analysis) {
@@ -173,19 +198,37 @@ export default function App() {
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <BarChart3
-              size={16}
-              style={{ color: "var(--color-accent-blue)" }}
-            />
-            <span
-              className="text-xs font-semibold"
-              style={{ color: "var(--color-text-secondary)" }}
-            >
-              {analysis
-                ? `${Object.keys(analysis.sharpe_ratios).length} Assets`
-                : "Loading..."}
-            </span>
+          <div className="flex items-center gap-3">
+            {analysis && (
+              <button
+                type="button"
+                onClick={handleSaveAnalysisRun}
+                disabled={savingRun}
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                style={{
+                  color: "var(--color-accent-cyan)",
+                  backgroundColor: "rgba(6, 182, 212, 0.12)",
+                  border: "1px solid rgba(6, 182, 212, 0.24)",
+                }}
+              >
+                <Database size={14} />
+                {savingRun ? "Saving..." : saveStatus ?? "Save SQL Run"}
+              </button>
+            )}
+            <div className="flex items-center gap-2">
+              <BarChart3
+                size={16}
+                style={{ color: "var(--color-accent-blue)" }}
+              />
+              <span
+                className="text-xs font-semibold"
+                style={{ color: "var(--color-text-secondary)" }}
+              >
+                {analysis
+                  ? `${Object.keys(analysis.sharpe_ratios).length} Assets`
+                  : "Loading..."}
+              </span>
+            </div>
           </div>
         </header>
 

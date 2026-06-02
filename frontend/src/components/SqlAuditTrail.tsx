@@ -49,7 +49,15 @@ export function SqlAuditTrail({ runs }: SqlAuditTrailProps) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full">
+        {runs.length === 0 ? (
+          <div
+            className="py-10 text-center text-sm"
+            style={{ color: "var(--color-text-muted)" }}
+          >
+            No saved SQL runs yet.
+          </div>
+        ) : (
+          <table className="w-full">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--color-border)" }}>
               <th
@@ -155,7 +163,8 @@ export function SqlAuditTrail({ runs }: SqlAuditTrailProps) {
               </tr>
             ))}
           </tbody>
-        </table>
+          </table>
+        )}
       </div>
     </div>
   );

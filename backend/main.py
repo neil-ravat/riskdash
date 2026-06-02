@@ -101,6 +101,26 @@ def get_analysis_runs():
     return list_recent_analysis_runs()
 
 
+@app.post("/api/analysis-runs/{scenario_name}")
+def create_analysis_run(scenario_name: str):
+    """Persist the current scenario analysis summary to SQLite."""
+    if scenario_name not in SCENARIOS:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Scenario '{scenario_name}' not found.",
+        )
+
+    payload = _build_analysis_payload(scenario_name)
+    save_analysis_run(
+        scenario_name=payload["scenario"]["name"],
+        kpis=payload["kpis"],
+        cumulative_returns=payload["cumulative_returns"],
+        sharpe_ratios=payload["sharpe_ratios"],
+    )
+
+    return list_recent_analysis_runs(1)[0]
+
+
 @app.get("/api/analysis/{scenario_name}")
 def get_analysis(scenario_name: str):
     """Run full stress-test analysis for a given scenario.
@@ -127,6 +147,11 @@ def get_analysis(scenario_name: str):
             detail=f"Scenario '{scenario_name}' not found.",
         )
 
+    return _build_analysis_payload(scenario_name)
+
+
+def _build_analysis_payload(scenario_name: str):
+    """Calculate scenario analytics without writing to the database."""
     prices, returns = _ensure_data()
 
     scenario = SCENARIOS[scenario_name]
@@ -163,12 +188,6 @@ def get_analysis(scenario_name: str):
     cumulative_payload = {
         ticker: round(float(val) * 100, 2) for ticker, val in cumulative_returns.items()
     }
-    run_id = save_analysis_run(
-        scenario_name=scenario.name,
-        kpis=kpis,
-        cumulative_returns=cumulative_payload,
-        sharpe_ratios=sharpe_payload,
-    )
 
     return {
         "scenario": {
@@ -177,7 +196,6 @@ def get_analysis(scenario_name: str):
             "end_date": scenario.end_date,
             "description": scenario.description,
         },
-        "analysis_run_id": run_id,
         "kpis": kpis,
         "sharpe_ratios": sharpe_payload,
         "cumulative_returns": cumulative_payload,

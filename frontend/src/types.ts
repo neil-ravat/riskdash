@@ -49,7 +49,6 @@ export interface AnalysisRun {
 }
 
 export interface AnalysisResponse {
-  analysis_run_id: number;
   scenario: Scenario;
   kpis: Kpis;
   sharpe_ratios: Record<string, number>;

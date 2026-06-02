@@ -47,3 +47,20 @@ export async function fetchAnalysisRuns(): Promise<AnalysisRun[]> {
   if (!res.ok) throw new Error("Failed to fetch analysis run history");
   return res.json();
 }
+
+/**
+ * Persist the selected scenario analysis summary to SQLite.
+ *
+ * @param scenarioName - Scenario to save in the SQL audit trail.
+ * @returns The newly saved analysis run summary.
+ */
+export async function saveAnalysisRun(
+  scenarioName: string
+): Promise<AnalysisRun> {
+  const res = await fetch(
+    `${BASE_URL}/analysis-runs/${encodeURIComponent(scenarioName)}`,
+    { method: "POST" }
+  );
+  if (!res.ok) throw new Error(`Failed to save analysis run for ${scenarioName}`);
+  return res.json();
+}
