@@ -12,6 +12,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import {
+  deleteAnalysisRun,
   fetchScenarios,
   fetchAnalysis,
   fetchAnalysisRuns,
@@ -46,6 +47,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [savingRun, setSavingRun] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [deletingRunId, setDeletingRunId] = useState<number | null>(null);
 
   const loadAnalysis = useCallback(async (scenarioName: string) => {
     setLoading(true);
@@ -104,6 +106,18 @@ export default function App() {
       setSavingRun(false);
     }
   }, [selectedScenario]);
+
+  const handleDeleteAnalysisRun = useCallback(async (runId: number) => {
+    setDeletingRunId(runId);
+    try {
+      await deleteAnalysisRun(runId);
+      setAnalysisRuns((runs) => runs.filter((run) => run.id !== runId));
+    } catch (err) {
+      setSaveStatus(err instanceof Error ? err.message : "Delete failed");
+    } finally {
+      setDeletingRunId(null);
+    }
+  }, []);
 
   // Error state
   if (error && !analysis) {
@@ -337,7 +351,11 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 mt-6">
-              <SqlAuditTrail runs={analysisRuns} />
+              <SqlAuditTrail
+                runs={analysisRuns}
+                deletingRunId={deletingRunId}
+                onDeleteRun={handleDeleteAnalysisRun}
+              />
             </div>
           </div>
         )}

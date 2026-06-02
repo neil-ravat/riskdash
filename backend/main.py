@@ -14,7 +14,12 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from database import init_database, list_recent_analysis_runs, save_analysis_run
+from database import (
+    delete_analysis_run,
+    init_database,
+    list_recent_analysis_runs,
+    save_analysis_run,
+)
 from data import fetch_stock_data
 from scenarios import SCENARIOS, filter_scenario_data
 from metrics import (
@@ -119,6 +124,19 @@ def create_analysis_run(scenario_name: str):
     )
 
     return list_recent_analysis_runs(1)[0]
+
+
+@app.delete("/api/analysis-runs/{run_id}")
+def remove_analysis_run(run_id: int):
+    """Delete a manually saved SQL analysis run."""
+    deleted = delete_analysis_run(run_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Analysis run '{run_id}' not found.",
+        )
+
+    return {"deleted": True, "id": run_id}
 
 
 @app.get("/api/analysis/{scenario_name}")

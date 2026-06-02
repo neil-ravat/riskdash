@@ -112,7 +112,7 @@ The table compares cumulative returns and Sharpe ratios across assets. This sepa
 
 ### 6. SQL Scenario Run Audit Trail
 
-When the user clicks **Save SQL Run**, the selected scenario summary is saved into SQLite. The dashboard queries the latest saved runs and displays run ID, timestamp, scenario, top asset, max drawdown asset, and average Sharpe ratio. This demonstrates practical SQL usage for persistence, joins, and aggregate reporting without turning every page refresh into a database write.
+When the user clicks **Save SQL Run**, the selected scenario summary is saved into SQLite. The dashboard queries the latest saved runs and displays run ID, timestamp, scenario, top asset, max drawdown asset, and average Sharpe ratio. Saved runs can also be deleted from the dashboard, which removes both the run summary and its per-asset metric rows. This demonstrates practical SQL usage for persistence, joins, aggregate reporting, and delete operations without turning every page refresh into a database write.
 
 ---
 
@@ -148,6 +148,8 @@ Start the backend and visit:
 GET http://localhost:8000/api/scenarios
 GET http://localhost:8000/api/analysis/{scenario_name}
 GET http://localhost:8000/api/analysis-runs
+POST http://localhost:8000/api/analysis-runs/{scenario_name}
+DELETE http://localhost:8000/api/analysis-runs/{run_id}
 ```
 
 Example:

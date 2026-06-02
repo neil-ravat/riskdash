@@ -152,3 +152,24 @@ def list_recent_analysis_runs(limit: int = 8) -> list[dict[str, Any]]:
         ).fetchall()
 
     return [dict(row) for row in rows]
+
+
+def delete_analysis_run(run_id: int) -> bool:
+    """Delete one manually saved analysis run and its asset metrics."""
+    with _connect() as conn:
+        row = conn.execute(
+            """
+            SELECT id
+            FROM analysis_runs
+            WHERE id = ? AND saved_via = 'manual'
+            """,
+            (run_id,),
+        ).fetchone()
+
+        if row is None:
+            return False
+
+        conn.execute("DELETE FROM asset_metrics WHERE run_id = ?", (run_id,))
+        conn.execute("DELETE FROM analysis_runs WHERE id = ?", (run_id,))
+
+    return True

@@ -2,11 +2,13 @@
  * SqlAuditTrail.tsx - Recent scenario run history from SQLite.
  */
 
-import { Database } from "lucide-react";
+import { Database, Trash2 } from "lucide-react";
 import type { AnalysisRun } from "../types";
 
 interface SqlAuditTrailProps {
   runs: AnalysisRun[];
+  deletingRunId?: number | null;
+  onDeleteRun: (runId: number) => void;
 }
 
 const formatDateTime = (value: string) => {
@@ -19,7 +21,11 @@ const formatDateTime = (value: string) => {
   });
 };
 
-export function SqlAuditTrail({ runs }: SqlAuditTrailProps) {
+export function SqlAuditTrail({
+  runs,
+  deletingRunId = null,
+  onDeleteRun,
+}: SqlAuditTrailProps) {
   return (
     <div className="glass-card p-6 animate-fade-in-delay-3">
       <div className="flex items-center justify-between mb-6">
@@ -90,6 +96,12 @@ export function SqlAuditTrail({ runs }: SqlAuditTrailProps) {
               >
                 Avg Sharpe
               </th>
+              <th
+                className="text-right text-xs font-semibold uppercase tracking-wider py-3 px-4"
+                style={{ color: "var(--color-text-muted)" }}
+              >
+                Action
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -159,6 +171,22 @@ export function SqlAuditTrail({ runs }: SqlAuditTrailProps) {
                   style={{ color: "var(--color-text-primary)" }}
                 >
                   {run.avg_sharpe_ratio.toFixed(3)}
+                </td>
+                <td className="text-right py-3.5 px-4">
+                  <button
+                    type="button"
+                    onClick={() => onDeleteRun(run.id)}
+                    disabled={deletingRunId === run.id}
+                    aria-label={`Delete run ${run.id}`}
+                    className="inline-flex items-center justify-center rounded-lg p-2 transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                    style={{
+                      color: "var(--color-negative)",
+                      backgroundColor: "rgba(244, 63, 94, 0.1)",
+                      border: "1px solid rgba(244, 63, 94, 0.2)",
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </td>
               </tr>
             ))}

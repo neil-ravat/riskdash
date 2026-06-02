@@ -64,3 +64,15 @@ export async function saveAnalysisRun(
   if (!res.ok) throw new Error(`Failed to save analysis run for ${scenarioName}`);
   return res.json();
 }
+
+/**
+ * Delete a manually saved SQL analysis run.
+ *
+ * @param runId - Database id of the saved analysis run.
+ */
+export async function deleteAnalysisRun(runId: number): Promise<void> {
+  const res = await fetch(`${BASE_URL}/analysis-runs/${runId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error(`Failed to delete analysis run #${runId}`);
+}
