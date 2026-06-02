@@ -37,10 +37,21 @@ def init_database() -> None:
                 worst_asset TEXT NOT NULL,
                 worst_return_pct REAL NOT NULL,
                 max_drawdown_asset TEXT NOT NULL,
-                max_drawdown_pct REAL NOT NULL
+                max_drawdown_pct REAL NOT NULL,
+                saved_via TEXT NOT NULL DEFAULT 'manual'
             )
             """
         )
+        columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(analysis_runs)")
+        }
+        if "saved_via" not in columns:
+            conn.execute(
+                """
+                ALTER TABLE analysis_runs
+                ADD COLUMN saved_via TEXT NOT NULL DEFAULT 'legacy_auto'
+                """
+            )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS asset_metrics (
@@ -75,9 +86,10 @@ def save_analysis_run(
                 worst_asset,
                 worst_return_pct,
                 max_drawdown_asset,
-                max_drawdown_pct
+                max_drawdown_pct,
+                saved_via
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 scenario_name,
@@ -88,6 +100,7 @@ def save_analysis_run(
                 kpis["worst_asset"]["return_pct"],
                 kpis["max_drawdown"]["ticker"],
                 kpis["max_drawdown"]["drawdown_pct"],
+                "manual",
             ),
         )
         run_id = int(cursor.lastrowid)
@@ -130,6 +143,7 @@ def list_recent_analysis_runs(limit: int = 8) -> list[dict[str, Any]]:
                 ROUND(AVG(am.sharpe_ratio), 3) AS avg_sharpe_ratio
             FROM analysis_runs ar
             LEFT JOIN asset_metrics am ON am.run_id = ar.id
+            WHERE ar.saved_via = 'manual'
             GROUP BY ar.id
             ORDER BY ar.id DESC
             LIMIT ?
