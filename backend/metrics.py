@@ -4,6 +4,7 @@ metrics.py — Financial metrics calculation module.
 This module contains pure calculation functions for:
 - Daily returns
 - EWMA volatility
+- Equal-weight rolling volatility
 - Maximum drawdown
 - Sharpe ratio
 - Correlation matrix
@@ -25,6 +26,7 @@ import pandas as pd
 RISK_FREE_RATE_ANNUAL = 0.07   # 7% annualised (India 10Y govt bond)
 TRADING_DAYS_PER_YEAR = 252    # Standard market convention
 EWMA_SPAN = 30                 # Recent returns get more weight than older returns
+ROLLING_WINDOW = 30            # Equal-weight baseline for volatility comparison
 
 
 # ─── FUNCTION 2: calculate_daily_returns ────────────────
@@ -122,6 +124,40 @@ def calculate_rolling_volatility(
     annualised_vol = annualised_vol.dropna()
 
     return annualised_vol
+
+
+def calculate_equal_weight_rolling_volatility(
+    daily_returns: pd.DataFrame,
+    window: int = ROLLING_WINDOW,
+    trading_days: int = TRADING_DAYS_PER_YEAR,
+) -> pd.DataFrame:
+    """Calculate annualised equal-weight rolling volatility.
+
+    This is the classic baseline volatility method: every return inside
+    the rolling window receives the same weight, whether it happened
+    yesterday or 30 trading days ago.
+
+    Formula:
+        rolling_vol_t = std(returns[t-window+1 : t]) * sqrt(252)
+
+    Parameters
+    ----------
+    daily_returns : pd.DataFrame
+        DataFrame of daily percentage returns.
+    window : int
+        Number of trading days in the rolling window.
+    trading_days : int
+        Number of trading days per year for annualisation.
+
+    Returns
+    -------
+    pd.DataFrame
+        DataFrame of annualised equal-weight rolling volatility values.
+    """
+    rolling_vol = daily_returns.rolling(window=window).std()
+    annualised_vol = rolling_vol * np.sqrt(trading_days)
+
+    return annualised_vol.dropna()
 
 
 # ─── FUNCTION 4: calculate_max_drawdown ─────────────────

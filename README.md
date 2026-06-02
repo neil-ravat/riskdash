@@ -48,7 +48,7 @@ RiskDash uses portfolio analytics concepts that are common in asset management, 
 
 - **Adjusted Close Price Ingestion**: Uses adjusted closing prices so corporate actions such as stock splits and dividends do not distort return calculations.
 - **Daily Returns**: Converts raw prices into scale-free percentage returns, making stocks with different price levels comparable.
-- **EWMA Volatility**: Measures changing market uncertainty with exponentially weighted volatility, so recent shocks influence the risk estimate more than older observations.
+- **EWMA vs. Rolling Volatility**: Compares a responsive exponentially weighted risk estimate against the classic 30-day equal-weight baseline.
 - **Maximum Drawdown**: Tracks each asset's worst peak-to-trough decline, one of the clearest measures of downside risk.
 - **Sharpe Ratio**: Evaluates risk-adjusted performance by comparing annualized excess return against annualized volatility.
 - **Correlation Matrix**: Measures whether assets move together during stress periods, helping evaluate diversification quality.
@@ -90,9 +90,12 @@ The top row summarizes the selected scenario:
 
 The drawdown chart shows how far each asset fell from its running high. This is useful because a portfolio can have acceptable average returns while still exposing investors to severe losses during stress periods.
 
-### 3. EWMA Volatility
+### 3. Volatility Model Comparison
 
-The volatility chart tracks annualized exponentially weighted volatility using a 30-day span. Unlike a simple rolling window, EWMA gives more weight to recent returns, making the risk estimate more responsive when markets suddenly become unstable.
+The dashboard shows two volatility charts side by side:
+
+- **EWMA Volatility**: Gives more weight to recent returns, making the estimate respond faster when markets calm down or become unstable.
+- **30-Day Rolling Volatility**: Treats every return in the last 30 trading days equally, making it a clear baseline for comparison.
 
 ### 4. Cross-Asset Correlation Matrix
 

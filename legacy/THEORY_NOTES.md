@@ -517,11 +517,15 @@ It allows a user (like a Portfolio Manager) to select a scenario from the sideba
 - **What it shows:** A line chart showing how exponentially weighted annualised volatility changes over time.
 - **Why it matters:** It shows *when* the market was panicking while giving recent shocks more weight than older observations. During the COVID crash, you can literally see the volatility lines spike upwards as uncertainty peaked.
 
-#### 4. Diversification Efficacy: Cross-Asset Correlation
+#### 4. Volatility Monitor: 30-Day Rolling Volatility Chart
+- **What it shows:** A second volatility chart using the classic equal-weight 30-day rolling standard deviation.
+- **Why it matters:** It acts as a baseline against EWMA. If rolling volatility stays high while EWMA falls, it means older shock days are still inside the 30-day window even though recent market behavior may already be calmer.
+
+#### 5. Diversification Efficacy: Cross-Asset Correlation
 - **What it shows:** A heat map matrix of Pearson correlation coefficients.
 - **Why it matters:** Red (positive) means stocks move together. Blue (negative) or Grey (neutral) means they don't. A good portfolio manager looks for blue/grey cells to ensure they are actually diversified.
 
-#### 5. Performance Summary: Asset-Level Metrics
+#### 6. Performance Summary: Asset-Level Metrics
 - **What it shows:** A table listing the cumulative return and Sharpe Ratio for each stock, complete with a Signal badge (Outperform/Underperform).
 - **Why it matters:** It combines raw return with risk-adjusted return (Sharpe) in one easy-to-read table.
 

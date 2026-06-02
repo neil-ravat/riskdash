@@ -262,10 +262,23 @@ export default function App() {
               </div>
             </div>
 
-            {/* Charts Row */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
+            {/* Drawdown Row */}
+            <div className="grid grid-cols-1 mt-6">
               <DrawdownChart data={analysis.drawdown} />
-              <VolatilityChart data={analysis.volatility} />
+            </div>
+
+            {/* Volatility Model Comparison */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
+              <VolatilityChart
+                data={analysis.volatility}
+                eyebrow="Responsive Risk Model"
+                title="EWMA Volatility"
+              />
+              <VolatilityChart
+                data={analysis.rolling_volatility}
+                eyebrow="Equal-Weight Baseline"
+                title="30-Day Rolling Volatility"
+              />
             </div>
 
             {/* Bottom Row — Correlation + Sharpe Table */}

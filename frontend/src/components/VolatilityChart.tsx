@@ -33,9 +33,15 @@ const formatPercentage = (value: unknown) => {
 
 interface VolatilityChartProps {
   data: TimeSeriesData;
+  eyebrow?: string;
+  title?: string;
 }
 
-export function VolatilityChart({ data }: VolatilityChartProps) {
+export function VolatilityChart({
+  data,
+  eyebrow = "Volatility Monitor",
+  title = "EWMA Volatility",
+}: VolatilityChartProps) {
   const tickers = Object.keys(data.series);
 
   const chartData = data.dates.map((date, i) => {
@@ -52,13 +58,13 @@ export function VolatilityChart({ data }: VolatilityChartProps) {
         className="text-sm font-semibold uppercase tracking-wider mb-1"
         style={{ color: "var(--color-text-muted)" }}
       >
-        Volatility Monitor
+        {eyebrow}
       </h3>
       <h2
         className="text-lg font-bold mb-6"
         style={{ color: "var(--color-text-primary)" }}
       >
-        EWMA Volatility
+        {title}
       </h2>
 
       <div style={{ width: "100%", height: 280, minWidth: 0 }}>

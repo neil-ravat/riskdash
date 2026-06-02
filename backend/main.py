@@ -18,6 +18,7 @@ from data import fetch_stock_data
 from scenarios import SCENARIOS, filter_scenario_data
 from metrics import (
     calculate_daily_returns,
+    calculate_equal_weight_rolling_volatility,
     calculate_rolling_volatility,
     calculate_max_drawdown,
     calculate_correlation_matrix,
@@ -41,6 +42,17 @@ app.add_middleware(
 
 _prices = None
 _returns = None
+
+
+def _time_series_payload(dataframe):
+    """Convert a DateTime-indexed DataFrame into chart-friendly JSON."""
+    return {
+        "dates": [d.strftime("%Y-%m-%d") for d in dataframe.index],
+        "series": {
+            col: [round(float(v) * 100, 2) for v in dataframe[col]]
+            for col in dataframe.columns
+        },
+    }
 
 
 def _ensure_data():
@@ -116,6 +128,7 @@ def get_analysis(scenario_name: str):
     # Core metrics
     drawdowns = calculate_max_drawdown(scenario_prices)
     volatility = calculate_rolling_volatility(scenario_returns)
+    rolling_volatility = calculate_equal_weight_rolling_volatility(scenario_returns)
     correlation = calculate_correlation_matrix(scenario_returns)
     sharpe = calculate_sharpe_ratio(scenario_returns)
     cumulative_returns = (1 + scenario_returns).prod() - 1
@@ -157,20 +170,9 @@ def get_analysis(scenario_name: str):
             ticker: round(float(val) * 100, 2)
             for ticker, val in cumulative_returns.items()
         },
-        "drawdown": {
-            "dates": [d.strftime("%Y-%m-%d") for d in drawdowns.index],
-            "series": {
-                col: [round(float(v) * 100, 2) for v in drawdowns[col]]
-                for col in drawdowns.columns
-            },
-        },
-        "volatility": {
-            "dates": [d.strftime("%Y-%m-%d") for d in volatility.index],
-            "series": {
-                col: [round(float(v) * 100, 2) for v in volatility[col]]
-                for col in volatility.columns
-            },
-        },
+        "drawdown": _time_series_payload(drawdowns),
+        "volatility": _time_series_payload(volatility),
+        "rolling_volatility": _time_series_payload(rolling_volatility),
         "correlation": {
             "labels": correlation.columns.tolist(),
             "matrix": [

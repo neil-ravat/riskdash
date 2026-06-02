@@ -41,5 +41,6 @@ export interface AnalysisResponse {
   cumulative_returns: Record<string, number>;
   drawdown: TimeSeriesData;
   volatility: TimeSeriesData;
+  rolling_volatility: TimeSeriesData;
   correlation: CorrelationData;
 }
