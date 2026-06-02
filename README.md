@@ -7,7 +7,7 @@
 ![Vite](https://img.shields.io/badge/Vite-8.x-646CFF.svg)
 ![Build](https://img.shields.io/badge/build-passing-brightgreen.svg)
 
-A professional, full-stack portfolio stress testing dashboard for analyzing how Indian equities behave during historical market shock scenarios. RiskDash combines a Python financial analytics engine with a FastAPI backend and a modern React + TypeScript frontend to surface drawdowns, rolling volatility, cross-asset correlation, cumulative returns, and Sharpe ratios.
+A professional, full-stack portfolio stress testing dashboard for analyzing how Indian equities behave during historical market shock scenarios. RiskDash combines a Python financial analytics engine with a FastAPI backend and a modern React + TypeScript frontend to surface drawdowns, EWMA volatility, cross-asset correlation, cumulative returns, and Sharpe ratios.
 
 Designed within a dark institutional risk-analytics interface, this dashboard is built for portfolio review, market shock analysis, and stakeholder-ready financial reporting. The project emphasizes clean modular code, separation of concerns, and interpretable risk metrics rather than notebook-only analysis.
 
@@ -35,7 +35,7 @@ graph TD
 The application follows a strictly decoupled architecture:
 
 - **`backend/data.py`**: Downloads and cleans adjusted equity price data using `yfinance`, ensuring stock splits and dividends do not create false return signals.
-- **`backend/metrics.py`**: A pure financial analytics engine for daily returns, rolling volatility, max drawdown, Sharpe ratio, and correlation analysis.
+- **`backend/metrics.py`**: A pure financial analytics engine for daily returns, EWMA volatility, max drawdown, Sharpe ratio, and correlation analysis.
 - **`backend/scenarios.py`**: Centralizes historical stress scenario definitions and filters datasets to selected market shock windows.
 - **`backend/main.py`**: A FastAPI service that exposes the analytics engine through REST endpoints.
 - **`frontend/`**: A Vite + React + TypeScript dashboard using Recharts, Tailwind CSS, and Lucide icons for an interactive risk interface.
@@ -48,7 +48,7 @@ RiskDash uses portfolio analytics concepts that are common in asset management, 
 
 - **Adjusted Close Price Ingestion**: Uses adjusted closing prices so corporate actions such as stock splits and dividends do not distort return calculations.
 - **Daily Returns**: Converts raw prices into scale-free percentage returns, making stocks with different price levels comparable.
-- **Rolling 30-Day Volatility**: Measures changing market uncertainty through a rolling annualized standard deviation of returns.
+- **EWMA Volatility**: Measures changing market uncertainty with exponentially weighted volatility, so recent shocks influence the risk estimate more than older observations.
 - **Maximum Drawdown**: Tracks each asset's worst peak-to-trough decline, one of the clearest measures of downside risk.
 - **Sharpe Ratio**: Evaluates risk-adjusted performance by comparing annualized excess return against annualized volatility.
 - **Correlation Matrix**: Measures whether assets move together during stress periods, helping evaluate diversification quality.
@@ -90,9 +90,9 @@ The top row summarizes the selected scenario:
 
 The drawdown chart shows how far each asset fell from its running high. This is useful because a portfolio can have acceptable average returns while still exposing investors to severe losses during stress periods.
 
-### 3. Rolling 30-Day Volatility
+### 3. EWMA Volatility
 
-The volatility chart tracks the annualized standard deviation of returns over a rolling 30-day window. Spikes indicate periods when the market became unstable or uncertainty increased.
+The volatility chart tracks annualized exponentially weighted volatility using a 30-day span. Unlike a simple rolling window, EWMA gives more weight to recent returns, making the risk estimate more responsive when markets suddenly become unstable.
 
 ### 4. Cross-Asset Correlation Matrix
 

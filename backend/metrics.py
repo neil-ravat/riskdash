@@ -3,7 +3,7 @@ metrics.py — Financial metrics calculation module.
 
 This module contains pure calculation functions for:
 - Daily returns
-- Rolling volatility
+- EWMA volatility
 - Maximum drawdown
 - Sharpe ratio
 - Correlation matrix
@@ -24,7 +24,7 @@ import pandas as pd
 
 RISK_FREE_RATE_ANNUAL = 0.07   # 7% annualised (India 10Y govt bond)
 TRADING_DAYS_PER_YEAR = 252    # Standard market convention
-ROLLING_WINDOW = 30            # 30-day rolling window for volatility
+EWMA_SPAN = 30                 # Recent returns get more weight than older returns
 
 
 # ─── FUNCTION 2: calculate_daily_returns ────────────────
@@ -75,26 +75,28 @@ def calculate_daily_returns(prices: pd.DataFrame) -> pd.DataFrame:
 
 def calculate_rolling_volatility(
     daily_returns: pd.DataFrame,
-    window: int = ROLLING_WINDOW,
+    span: int = EWMA_SPAN,
     trading_days: int = TRADING_DAYS_PER_YEAR,
 ) -> pd.DataFrame:
-    """Calculate annualised rolling volatility of daily returns.
+    """Calculate annualised EWMA volatility of daily returns.
 
-    Volatility is the standard deviation of returns over a
-    rolling window, scaled to an annual figure by multiplying
-    by sqrt(trading_days).
+    EWMA (Exponentially Weighted Moving Average) volatility gives
+    more weight to recent returns and gradually decays the influence
+    of older returns. This better reflects real market risk, where
+    fresh shocks usually matter more than older observations.
 
     Formula:
-        vol_t = std(returns[t-window+1 : t]) * sqrt(252)
+        ewma_vol_t = ewm_std(returns, span=30)_t * sqrt(252)
 
     Parameters
     ----------
     daily_returns : pd.DataFrame
         DataFrame of daily percentage returns (output of
         calculate_daily_returns).
-    window : int
-        Number of trading days in the rolling window.
-        Default is 30 (approx. 1.5 calendar months).
+    span : int
+        Decay span for the exponentially weighted volatility estimate.
+        A 30-day span keeps the metric responsive while still smoothing
+        noisy day-to-day moves.
     trading_days : int
         Number of trading days per year for annualisation.
         Standard convention is 252.
@@ -102,23 +104,21 @@ def calculate_rolling_volatility(
     Returns
     -------
     pd.DataFrame
-        DataFrame of annualised rolling volatility values.
-        First (window - 1) rows will be NaN and are dropped.
+        DataFrame of annualised EWMA volatility values.
     """
-    # .rolling(window) creates a sliding window of `window` days.
-    # .std() calculates the standard deviation within each window.
-    # This gives us daily volatility — how much returns varied
-    # over the past 30 days.
-    rolling_vol = daily_returns.rolling(window=window).std()
+    # .ewm(span=span) applies exponentially decaying weights:
+    # recent returns receive more influence, while older returns
+    # still matter but fade gradually instead of being dropped.
+    ewma_vol = daily_returns.ewm(span=span, adjust=False).std()
 
     # Annualise: multiply by sqrt(252) to convert daily vol
     # to yearly vol. Why sqrt? Because variance scales linearly
     # with time (var_annual = var_daily * 252), and volatility
     # is the sqrt of variance, so vol_annual = vol_daily * sqrt(252).
-    annualised_vol = rolling_vol * np.sqrt(trading_days)
+    annualised_vol = ewma_vol * np.sqrt(trading_days)
 
-    # Drop initial NaN rows — the first 29 rows don't have
-    # enough data points to fill a 30-day window.
+    # Drop the first row because EWMA standard deviation needs at
+    # least two observations before it can estimate dispersion.
     annualised_vol = annualised_vol.dropna()
 
     return annualised_vol
@@ -243,4 +243,3 @@ def calculate_correlation_matrix(daily_returns: pd.DataFrame) -> pd.DataFrame:
     correlation_matrix = daily_returns.corr()
     
     return correlation_matrix
-

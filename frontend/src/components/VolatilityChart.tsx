@@ -1,5 +1,5 @@
 /**
- * VolatilityChart.tsx — Rolling 30-day annualised volatility line chart.
+ * VolatilityChart.tsx — EWMA annualised volatility line chart.
  *
  * Uses Recharts for rendering volatility time series data.
  */
@@ -58,7 +58,7 @@ export function VolatilityChart({ data }: VolatilityChartProps) {
         className="text-lg font-bold mb-6"
         style={{ color: "var(--color-text-primary)" }}
       >
-        Rolling 30-Day Volatility
+        EWMA Volatility
       </h2>
 
       <div style={{ width: "100%", height: 280, minWidth: 0 }}>

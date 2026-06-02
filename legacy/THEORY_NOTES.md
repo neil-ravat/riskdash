@@ -179,17 +179,19 @@ A: Because `pct_change()` needs a "previous" value to calculate each return. The
 
 ### What it does
 
-Calculates a **30-day rolling standard deviation** of daily returns, then **annualises** it by multiplying by √252.
+Calculates **EWMA volatility** from daily returns, then **annualises** it by multiplying by √252.
 
 ### The formula
 
-```
-vol_t = std(returns[t-29 : t]) × √252
+```text
+ewma_vol_t = ewm_std(returns, span=30)_t × √252
 ```
 
-### Why rolling instead of a single number?
+### Why EWMA instead of equal-weight rolling volatility?
 
-A single volatility over 5 years tells you nothing about **when** the risk happened. Rolling volatility lets you see:
+A single volatility over 5 years tells you nothing about **when** the risk happened. A simple 30-day rolling volatility improves on that, but it treats yesterday and 30 trading days ago equally. EWMA is more realistic because it gives more weight to recent market shocks while still retaining older information with gradually fading influence.
+
+EWMA volatility lets you see:
 - **COVID March 2020**: RELIANCE volatility spiked to **91%** — extreme panic
 - **Calm Jan 2021**: RELIANCE volatility was only **18%** — normal market
 
@@ -210,14 +212,15 @@ This is the **annualisation** step. The math:
 ### Line-by-line breakdown
 
 ```python
-rolling_vol = daily_returns.rolling(window=window).std()
+ewma_vol = daily_returns.ewm(span=span, adjust=False).std()
 ```
-- `.rolling(window=30)` creates a sliding window — at each date, it looks at the past 30 returns
-- `.std()` calculates the standard deviation within that window
-- First 29 rows are NaN (not enough data to fill a 30-day window)
+- `.ewm(span=30)` creates exponentially decaying weights
+- Recent returns receive more influence than older returns
+- `.std()` calculates the weighted standard deviation
+- `adjust=False` uses a recursive calculation, which behaves like a live risk model updating day by day
 
 ```python
-annualised_vol = rolling_vol * np.sqrt(trading_days)
+annualised_vol = ewma_vol * np.sqrt(trading_days)
 ```
 - Scales daily volatility to annual
 - `np.sqrt(252)` ≈ 15.87 — so annual vol is ~16× daily vol
@@ -230,7 +233,7 @@ annualised_vol = annualised_vol.dropna()
 ### Concepts to know for interview
 
 1. **Volatility** = standard deviation of returns. Higher vol = more risk.
-2. **Rolling window** = sliding calculation that shows how a metric changes over time.
+2. **EWMA** = exponentially weighted moving average. Recent observations matter more than older observations.
 3. **Annualisation** = converting a metric from daily to yearly scale. For volatility, multiply by √252.
 4. **Why √ and not just ×252?** Because volatility is in units of standard deviation (√variance), and variance scales linearly. So vol scales by the square root.
 5. **Cyclical stocks** (like TATASTEEL) tend to have higher volatility than defensive stocks (like SUNPHARMA).
@@ -240,7 +243,7 @@ annualised_vol = annualised_vol.dropna()
 **Q: Why do we multiply daily volatility by √252 instead of just 252?**
 A: Because variance (not standard deviation) scales linearly with time. Volatility = √variance, so to annualise: vol_annual = vol_daily × √252.
 
-**Q: What does a rolling volatility of 0.91 (91%) mean?**
+**Q: What does an EWMA volatility of 0.91 (91%) mean?**
 A: It means that over the past 30 trading days, the stock's returns had an annualised standard deviation of 91%. In practical terms, the stock could swing roughly ±91% in a year at that rate of variability — extremely high risk.
 
 ---
@@ -510,9 +513,9 @@ It allows a user (like a Portfolio Manager) to select a scenario from the sideba
 - **What it shows:** A line chart representing the drawdown of each asset over time.
 - **Why it matters:** It visually demonstrates *when* the pain happened and *how long* it took to recover. The lower the line goes, the worse the loss for an investor holding that stock.
 
-#### 3. Volatility Monitor: Rolling 30-Day Volatility Chart
-- **What it shows:** A line chart showing how the 30-day annualised standard deviation changes over time.
-- **Why it matters:** It shows *when* the market was panicking. During the COVID crash, you can literally see the volatility lines spike upwards as uncertainty peaked.
+#### 3. Volatility Monitor: EWMA Volatility Chart
+- **What it shows:** A line chart showing how exponentially weighted annualised volatility changes over time.
+- **Why it matters:** It shows *when* the market was panicking while giving recent shocks more weight than older observations. During the COVID crash, you can literally see the volatility lines spike upwards as uncertainty peaked.
 
 #### 4. Diversification Efficacy: Cross-Asset Correlation
 - **What it shows:** A heat map matrix of Pearson correlation coefficients.
