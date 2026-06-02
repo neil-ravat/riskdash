@@ -6,7 +6,7 @@
  * independently."
  */
 
-import type { Scenario, AnalysisResponse } from "./types";
+import type { Scenario, AnalysisResponse, AnalysisRun } from "./types";
 
 const BASE_URL = "/api";
 
@@ -34,5 +34,16 @@ export async function fetchAnalysis(
     `${BASE_URL}/analysis/${encodeURIComponent(scenarioName)}`
   );
   if (!res.ok) throw new Error(`Failed to fetch analysis for ${scenarioName}`);
+  return res.json();
+}
+
+/**
+ * Fetch recent SQLite-backed analysis run history.
+ *
+ * @returns Recent scenario analysis runs persisted by the backend.
+ */
+export async function fetchAnalysisRuns(): Promise<AnalysisRun[]> {
+  const res = await fetch(`${BASE_URL}/analysis-runs`);
+  if (!res.ok) throw new Error("Failed to fetch analysis run history");
   return res.json();
 }

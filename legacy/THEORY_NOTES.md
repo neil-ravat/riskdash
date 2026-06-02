@@ -500,7 +500,8 @@ A: First, use `filter_scenario_data()` to slice the price DataFrame to the 2022 
 
 This is the **presentation layer**. We completely decoupled the architecture into a modern web stack:
 1. **Backend (`backend/main.py`)**: A FastAPI Python server that imports all our math functions (`metrics.py`, `scenarios.py`) and exposes them as REST APIs.
-2. **Frontend (`App.tsx`)**: A React application (using Vite + Tailwind CSS) that fetches JSON data from the backend and displays it beautifully.
+2. **SQL Layer (`backend/database.py`)**: A SQLite database that stores each scenario analysis run and per-asset metrics.
+3. **Frontend (`App.tsx`)**: A React application (using Vite + Tailwind CSS) that fetches JSON data from the backend and displays it beautifully.
 
 It allows a user (like a Portfolio Manager) to select a scenario from the sidebar and instantly see:
 
@@ -529,11 +530,16 @@ It allows a user (like a Portfolio Manager) to select a scenario from the sideba
 - **What it shows:** A table listing the cumulative return and Sharpe Ratio for each stock, complete with a Signal badge (Outperform/Underperform).
 - **Why it matters:** It combines raw return with risk-adjusted return (Sharpe) in one easy-to-read table.
 
+#### 7. SQL Persistence: Scenario Run Audit Trail
+- **What it shows:** Recent scenario analyses saved in SQLite, including run ID, timestamp, best asset, max drawdown asset, and average Sharpe ratio.
+- **Why it matters:** This demonstrates SQL in a realistic analytics workflow. The app does not just calculate data live; it persists summary results and queries them back using joins and aggregate functions.
+
 ### Why separate Frontend from Backend? (Architecture Question)
 
 This is a very common interview question. We built the app using **Strict Separation of Concerns** (a major JD requirement!).
 - `data.py` / `metrics.py` / `scenarios.py` only care about math and data.
 - `backend/main.py` only cares about serving that data to the internet (API).
+- `database.py` only cares about storing and querying analysis run history with SQL.
 - `App.tsx` only cares about drawing charts and UI.
 
 By keeping them separate (decoupled), the code is cleaner, highly scalable, and you can swap out the frontend (e.g., build an iOS app) without ever touching the Python math!

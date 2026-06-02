@@ -14,6 +14,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from database import init_database, list_recent_analysis_runs, save_analysis_run
 from data import fetch_stock_data
 from scenarios import SCENARIOS, filter_scenario_data
 from metrics import (
@@ -28,6 +29,7 @@ from metrics import (
 # ─── APP SETUP ──────────────────────────────────────────────────
 
 app = FastAPI(title="RiskDash | Portfolio Stress Tester API")
+init_database()
 
 app.add_middleware(
     CORSMiddleware,
@@ -93,6 +95,12 @@ def get_scenarios():
     ]
 
 
+@app.get("/api/analysis-runs")
+def get_analysis_runs():
+    """Return recent scenario analysis runs stored in SQLite."""
+    return list_recent_analysis_runs()
+
+
 @app.get("/api/analysis/{scenario_name}")
 def get_analysis(scenario_name: str):
     """Run full stress-test analysis for a given scenario.
@@ -137,6 +145,30 @@ def get_analysis(scenario_name: str):
     best_stock = cumulative_returns.idxmax()
     worst_stock = cumulative_returns.idxmin()
     worst_dd_stock = drawdowns.min().idxmin()
+    kpis = {
+        "best_asset": {
+            "ticker": best_stock,
+            "return_pct": round(float(cumulative_returns[best_stock]) * 100, 2),
+        },
+        "worst_asset": {
+            "ticker": worst_stock,
+            "return_pct": round(float(cumulative_returns[worst_stock]) * 100, 2),
+        },
+        "max_drawdown": {
+            "ticker": worst_dd_stock,
+            "drawdown_pct": round(float(drawdowns.min()[worst_dd_stock]) * 100, 2),
+        },
+    }
+    sharpe_payload = {ticker: round(float(val), 3) for ticker, val in sharpe.items()}
+    cumulative_payload = {
+        ticker: round(float(val) * 100, 2) for ticker, val in cumulative_returns.items()
+    }
+    run_id = save_analysis_run(
+        scenario_name=scenario.name,
+        kpis=kpis,
+        cumulative_returns=cumulative_payload,
+        sharpe_ratios=sharpe_payload,
+    )
 
     return {
         "scenario": {
@@ -145,31 +177,10 @@ def get_analysis(scenario_name: str):
             "end_date": scenario.end_date,
             "description": scenario.description,
         },
-        "kpis": {
-            "best_asset": {
-                "ticker": best_stock,
-                "return_pct": round(float(cumulative_returns[best_stock]) * 100, 2),
-            },
-            "worst_asset": {
-                "ticker": worst_stock,
-                "return_pct": round(
-                    float(cumulative_returns[worst_stock]) * 100, 2
-                ),
-            },
-            "max_drawdown": {
-                "ticker": worst_dd_stock,
-                "drawdown_pct": round(
-                    float(drawdowns.min()[worst_dd_stock]) * 100, 2
-                ),
-            },
-        },
-        "sharpe_ratios": {
-            ticker: round(float(val), 3) for ticker, val in sharpe.items()
-        },
-        "cumulative_returns": {
-            ticker: round(float(val) * 100, 2)
-            for ticker, val in cumulative_returns.items()
-        },
+        "analysis_run_id": run_id,
+        "kpis": kpis,
+        "sharpe_ratios": sharpe_payload,
+        "cumulative_returns": cumulative_payload,
         "drawdown": _time_series_payload(drawdowns),
         "volatility": _time_series_payload(volatility),
         "rolling_volatility": _time_series_payload(rolling_volatility),

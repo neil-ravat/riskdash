@@ -11,8 +11,8 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { fetchScenarios, fetchAnalysis } from "./api";
-import type { Scenario, AnalysisResponse } from "./types";
+import { fetchScenarios, fetchAnalysis, fetchAnalysisRuns } from "./api";
+import type { Scenario, AnalysisResponse, AnalysisRun } from "./types";
 
 import { Sidebar } from "./components/Sidebar";
 import { StatCard } from "./components/StatCard";
@@ -20,6 +20,7 @@ import { DrawdownChart } from "./components/DrawdownChart";
 import { VolatilityChart } from "./components/VolatilityChart";
 import { CorrelationMatrix } from "./components/CorrelationMatrix";
 import { SharpeTable } from "./components/SharpeTable";
+import { SqlAuditTrail } from "./components/SqlAuditTrail";
 import { DashboardSkeleton } from "./components/DashboardSkeleton";
 
 import {
@@ -34,6 +35,7 @@ export default function App() {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [selectedScenario, setSelectedScenario] = useState<string>("");
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
+  const [analysisRuns, setAnalysisRuns] = useState<AnalysisRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +45,7 @@ export default function App() {
     try {
       const data = await fetchAnalysis(scenarioName);
       setAnalysis(data);
+      setAnalysisRuns(await fetchAnalysisRuns());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
@@ -288,6 +291,10 @@ export default function App() {
                 sharpeRatios={analysis.sharpe_ratios}
                 cumulativeReturns={analysis.cumulative_returns}
               />
+            </div>
+
+            <div className="grid grid-cols-1 mt-6">
+              <SqlAuditTrail runs={analysisRuns} />
             </div>
           </div>
         )}

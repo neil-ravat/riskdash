@@ -34,7 +34,22 @@ export interface CorrelationData {
   matrix: number[][];
 }
 
+export interface AnalysisRun {
+  id: number;
+  scenario_name: string;
+  run_at: string;
+  best_asset: string;
+  best_return_pct: number;
+  worst_asset: string;
+  worst_return_pct: number;
+  max_drawdown_asset: string;
+  max_drawdown_pct: number;
+  asset_count: number;
+  avg_sharpe_ratio: number;
+}
+
 export interface AnalysisResponse {
+  analysis_run_id: number;
   scenario: Scenario;
   kpis: Kpis;
   sharpe_ratios: Record<string, number>;

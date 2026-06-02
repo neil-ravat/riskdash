@@ -4,10 +4,11 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6.svg)
+![SQLite](https://img.shields.io/badge/SQLite-Analysis%20Audit%20Trail-003B57.svg)
 ![Vite](https://img.shields.io/badge/Vite-8.x-646CFF.svg)
 ![Build](https://img.shields.io/badge/build-passing-brightgreen.svg)
 
-A professional, full-stack portfolio stress testing dashboard for analyzing how Indian equities behave during historical market shock scenarios. RiskDash combines a Python financial analytics engine with a FastAPI backend and a modern React + TypeScript frontend to surface drawdowns, EWMA volatility, cross-asset correlation, cumulative returns, and Sharpe ratios.
+A professional, full-stack portfolio stress testing dashboard for analyzing how Indian equities behave during historical market shock scenarios. RiskDash combines a Python financial analytics engine with a FastAPI backend, SQLite persistence, and a modern React + TypeScript frontend to surface drawdowns, EWMA volatility, cross-asset correlation, cumulative returns, and Sharpe ratios.
 
 Designed within a dark institutional risk-analytics interface, this dashboard is built for portfolio review, market shock analysis, and stakeholder-ready financial reporting. The project emphasizes clean modular code, separation of concerns, and interpretable risk metrics rather than notebook-only analysis.
 
@@ -27,9 +28,11 @@ graph TD
     A[backend/data.py] -->|Adjusted close prices| B[backend/metrics.py]
     C[backend/scenarios.py] -->|Scenario date windows| D[backend/main.py - FastAPI API]
     B -->|Drawdown, volatility, correlation, Sharpe| D
+    D -->|Persist run summaries| H[(SQLite: riskdash.sqlite3)]
+    H -->|Recent run query| D
     D -->|JSON responses| E[frontend/src/api.ts]
     E --> F[frontend/src/App.tsx - React Dashboard]
-    F --> G[Recharts + KPI Cards + Correlation Matrix]
+    F --> G[Recharts + KPI Cards + SQL Audit Trail]
 ```
 
 The application follows a strictly decoupled architecture:
@@ -38,6 +41,7 @@ The application follows a strictly decoupled architecture:
 - **`backend/metrics.py`**: A pure financial analytics engine for daily returns, EWMA volatility, max drawdown, Sharpe ratio, and correlation analysis.
 - **`backend/scenarios.py`**: Centralizes historical stress scenario definitions and filters datasets to selected market shock windows.
 - **`backend/main.py`**: A FastAPI service that exposes the analytics engine through REST endpoints.
+- **`backend/database.py`**: A SQLite layer that persists scenario run summaries and per-asset metrics for SQL-backed audit history.
 - **`frontend/`**: A Vite + React + TypeScript dashboard using Recharts, Tailwind CSS, and Lucide icons for an interactive risk interface.
 
 ---
@@ -52,6 +56,7 @@ RiskDash uses portfolio analytics concepts that are common in asset management, 
 - **Maximum Drawdown**: Tracks each asset's worst peak-to-trough decline, one of the clearest measures of downside risk.
 - **Sharpe Ratio**: Evaluates risk-adjusted performance by comparing annualized excess return against annualized volatility.
 - **Correlation Matrix**: Measures whether assets move together during stress periods, helping evaluate diversification quality.
+- **SQL Audit Trail**: Stores analysis runs and per-asset metrics in SQLite, then queries recent runs with joins and aggregates.
 - **Scenario Analysis**: Focuses analysis on real historical market windows rather than only full-period averages.
 
 ---
@@ -105,6 +110,10 @@ The heatmap shows how strongly assets moved together during the selected scenari
 
 The table compares cumulative returns and Sharpe ratios across assets. This separates raw performance from risk-adjusted performance, which is critical when explaining whether returns were actually worth the volatility taken.
 
+### 6. SQL Scenario Run Audit Trail
+
+Every scenario analysis is saved into SQLite. The dashboard queries the latest runs and displays run ID, timestamp, scenario, top asset, max drawdown asset, and average Sharpe ratio. This demonstrates practical SQL usage for persistence, joins, and aggregate reporting.
+
 ---
 
 ## Key Insights
@@ -138,6 +147,7 @@ Start the backend and visit:
 ```text
 GET http://localhost:8000/api/scenarios
 GET http://localhost:8000/api/analysis/{scenario_name}
+GET http://localhost:8000/api/analysis-runs
 ```
 
 Example:
@@ -145,6 +155,7 @@ Example:
 ```bash
 curl http://localhost:8000/api/scenarios
 curl "http://localhost:8000/api/analysis/COVID%20Crash"
+curl http://localhost:8000/api/analysis-runs
 ```
 
 ---
@@ -198,6 +209,7 @@ http://localhost:5173
 .
 ├── backend/
 │   ├── data.py
+│   ├── database.py
 │   ├── main.py
 │   ├── metrics.py
 │   ├── scenarios.py
